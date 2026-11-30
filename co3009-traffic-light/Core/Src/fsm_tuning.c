@@ -1,5 +1,6 @@
 #include "fsm_tuning.h"
 #include "global.h"
+#include "fsm_automatic.h"
 #include "button.h"
 #include "lcd.h"
 #include "ui.h"
@@ -12,7 +13,7 @@
  *   - chỉnh GREEN  : YELLOW giữ nguyên, RED   = YELLOW + GREEN
  * Ràng buộc: YELLOW >= 2, GREEN >= 3, RED <= 99 (=> 5 <= RED <= 99).
  * +/- quay vòng trong khoảng hợp lệ của màu đang chỉnh. Giữ nút +/- để tăng/giảm nhanh.
- * Save: áp dụng cho đèn (từ trạng thái kế tiếp). Back: bỏ giá trị đang chỉnh. */
+ * Save: áp dụng ngay (pha hiện tại chạy lại với thời gian mới). Back: bỏ giá trị đang chỉnh. */
 
 typedef enum { TUNE_SELECT = 0, TUNE_EDIT } TuneLevel_t;
 enum { IDX_R = 0, IDX_Y, IDX_G };
@@ -105,6 +106,7 @@ void fsm_tuning_run(void)
         if (p[BUTTON_2] || r2) step(-1);
         if (p[BUTTON_3]) {                       /* Save: luôn hợp lệ -> áp dụng ngay */
             time_red = work[IDX_R]; time_yellow = work[IDX_Y]; time_green = work[IDX_G];
+            fsm_automatic_restart_phase();       /* áp dụng ngay cho pha đang chạy */
             level = TUNE_SELECT;
             ui_popup("SAVED OK", "", 1000);
         }
