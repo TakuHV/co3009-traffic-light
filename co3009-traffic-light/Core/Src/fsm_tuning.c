@@ -31,7 +31,8 @@ static void draw(void)
 {
     char row[24];
     if (level == TUNE_SELECT) {
-        snprintf(row, sizeof row, "R=%02u Y=%02u G=%02u", pend[IDX_R], pend[IDX_Y], pend[IDX_G]);
+        snprintf(row, sizeof row, "R=%02u Y=%02u G=%02u%c", pend[IDX_R], pend[IDX_Y], pend[IDX_G],
+                 pend_valid() ? ' ' : '!');            /* '!' = bộ chờ chưa hợp lệ (R != G+Y) */
         lcd_print_row(0, row);
         lcd_print_row(1, "R   Y   G   BACK");
     } else {
@@ -63,13 +64,13 @@ void fsm_tuning_run(void)
         if (p[BUTTON_1]) edit = (edit >= TIME_MAX_S) ? TIME_MIN_S : edit + 1;   /* wrap-around */
         if (p[BUTTON_2]) edit = (edit <= TIME_MIN_S) ? TIME_MAX_S : edit - 1;
         if (p[BUTTON_3]) {                                                      /* Save */
-            pend[sel] = edit;
+            pend[sel] = edit;                                                   /* giữ lại trong bộ chờ */
+            level = TUNE_SELECT;                                                /* luôn về cấp 1 để sửa màu còn lại */
             if (pend_valid()) {
                 time_red = pend[IDX_R]; time_yellow = pend[IDX_Y]; time_green = pend[IDX_G];
-                level = TUNE_SELECT;
                 ui_popup("SAVED OK", "", 1000);
-            } else {                                                            /* từ chối, ở lại cấp 2 */
-                ui_popup("INVALID TIME!", "ERR: R != G+Y", 2000);
+            } else {                                                            /* chưa áp dụng, chờ đủ R = G+Y */
+                ui_popup("INVALID: R!=G+Y", "EDIT OTHERS", 2000);
             }
         }
         if (p[BUTTON_4]) level = TUNE_SELECT;                                   /* Back -> cấp 1 */

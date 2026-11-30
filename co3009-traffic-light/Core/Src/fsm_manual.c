@@ -38,16 +38,15 @@ static void exit_to_auto(void)
 
 static void draw(void)
 {
-    char row[24];
-    lcd_print_row(0, "MANUAL hold1=AUT");
-    if (manual_state == MAN_Y1_R2 || manual_state == MAN_R1_Y2) {
-        snprintf(row, sizeof row, "1:%s 2:%s  %02u", traffic_name(traffic_get(1)),
-                 traffic_name(traffic_get(2)), (unsigned)getTimerRemainingSec(TMR_STATE));
-        row[15] = 's'; row[16] = 0;
-    } else {
-        snprintf(row, sizeof row, "1:%s 2:%s", traffic_name(traffic_get(1)), traffic_name(traffic_get(2)));
-    }
-    lcd_print_row(1, row);
+    char row[24], sec[4];
+    if (manual_state == MAN_Y1_R2 || manual_state == MAN_R1_Y2)      /* vàng đệm: có đếm ngược */
+        snprintf(sec, sizeof sec, "%02u", (unsigned)(getTimerRemainingSec(TMR_STATE) % 100));
+    else
+        snprintf(sec, sizeof sec, "--");                              /* chờ nhấn nút, không đếm */
+    /* Bố cục nằm ngang: hàng trên = 2 đèn (+ số giây), hàng dưới = chức năng nút 1 */
+    snprintf(row, sizeof row, "1:%s 2:%s  %ss", traffic_name(traffic_get(1)), traffic_name(traffic_get(2)), sec);
+    lcd_print_row(0, row);
+    lcd_print_row(1, "P=NEXT  HOLD=OUT");
 }
 
 void fsm_manual_run(void)

@@ -3,7 +3,7 @@
 
 #include <stdint.h>
 
-#define LCD_I2C_ADDR_7BIT  0x27     /* GIẢ ĐỊNH - sửa theo kết quả I2C scan (hay gặp 0x27 / 0x3F) */
+#define LCD_I2C_ADDR_7BIT  0x21     /* ghi trên mặt sau module LCD (OhStem): Addr 0x21 */
 #define LCD_COLS           16
 #define LCD_ROWS           2
 
