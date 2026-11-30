@@ -7,6 +7,7 @@
 #define BTN_AUTO_POLARITY   1
 #define BTN_PRESSED_LEVEL   GPIO_PIN_RESET
 #define HOLD_TICKS          (BUTTON_HOLD_MS / SCH_TICK_MS)
+#define REPEAT_TICKS        (BUTTON_REPEAT_MS / SCH_TICK_MS)
 
 static GPIO_TypeDef * const btn_port[NUM_BUTTONS] =
     { BTN_1_GPIO_Port, BTN_2_GPIO_Port, BTN_3_GPIO_Port, BTN_4_GPIO_Port };
@@ -16,8 +17,8 @@ static const uint16_t btn_pin[NUM_BUTTONS] =
 static GPIO_PinState active_level[NUM_BUTTONS];
 static uint8_t s0[NUM_BUTTONS], s1[NUM_BUTTONS], s2[NUM_BUTTONS];
 static uint8_t stable[NUM_BUTTONS], long_fired[NUM_BUTTONS];
-static uint16_t hold_cnt[NUM_BUTTONS];
-static uint8_t ev_press[NUM_BUTTONS], ev_hold[NUM_BUTTONS];
+static uint16_t hold_cnt[NUM_BUTTONS], rep_cnt[NUM_BUTTONS];
+static uint8_t ev_press[NUM_BUTTONS], ev_hold[NUM_BUTTONS], ev_repeat[NUM_BUTTONS];
 
 void button_init(void)
 {
@@ -51,9 +52,16 @@ void button_scan(void)
                 hold_cnt[i] = 0;
             }
         } else if (stable[i] && !long_fired[i]) {
-            if (++hold_cnt[i] >= HOLD_TICKS) {
+            if (++hold_cnt[i] >= HOLD_TICKS) {               /* đủ 1 s: sự kiện giữ + lần lặp đầu */
                 long_fired[i] = 1;
                 ev_hold[i] = 1;
+                ev_repeat[i] = 1;
+                rep_cnt[i] = 0;
+            }
+        } else if (stable[i]) {                              /* vẫn giữ sau 1 s: lặp mỗi 200 ms */
+            if (++rep_cnt[i] >= REPEAT_TICKS) {
+                rep_cnt[i] = 0;
+                ev_repeat[i] = 1;
             }
         }
     }
@@ -73,7 +81,14 @@ uint8_t isButtonHeld(uint8_t i)
     return 1;
 }
 
+uint8_t isButtonRepeat(uint8_t i)
+{
+    if (i >= NUM_BUTTONS || !ev_repeat[i]) return 0;
+    ev_repeat[i] = 0;
+    return 1;
+}
+
 void button_clear_events(void)
 {
-    for (uint8_t i = 0; i < NUM_BUTTONS; i++) { ev_press[i] = 0; ev_hold[i] = 0; }
+    for (uint8_t i = 0; i < NUM_BUTTONS; i++) { ev_press[i] = 0; ev_hold[i] = 0; ev_repeat[i] = 0; }
 }
