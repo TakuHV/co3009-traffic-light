@@ -2,7 +2,8 @@
 #include "main.h"
 #include "scheduler.h"
 
-/* 1: tự dò mức logic lúc nhả (giả định khi khởi động KHÔNG nút nào đang bị nhấn)
+/* 1: tự dò mức logic lúc nhả. 4 nút cùng loại module nên lấy theo ĐA SỐ:
+ *    nếu >= 3 nút cùng mức thì mức đó là mức nhả của cả 4 (giữ 1 nút lúc reset không làm sai) 
  * 0: dùng BTN_PRESSED_LEVEL bên dưới (điền theo kết quả Bước 3.3) */
 #define BTN_AUTO_POLARITY   1
 #define BTN_PRESSED_LEVEL   GPIO_PIN_RESET
@@ -23,10 +24,19 @@ static uint8_t ev_press[NUM_BUTTONS], ev_hold[NUM_BUTTONS], ev_repeat[NUM_BUTTON
 void button_init(void)
 {
 #if BTN_AUTO_POLARITY
+    GPIO_PinState idle[NUM_BUTTONS];
+    uint8_t n_set = 0;
     HAL_Delay(20);
-    for (uint8_t i = 0; i < NUM_BUTTONS; i++)
-        active_level[i] = (HAL_GPIO_ReadPin(btn_port[i], btn_pin[i]) == GPIO_PIN_SET)
-                          ? GPIO_PIN_RESET : GPIO_PIN_SET;
+    for (uint8_t i = 0; i < NUM_BUTTONS; i++) {
+        idle[i] = HAL_GPIO_ReadPin(btn_port[i], btn_pin[i]);
+        if (idle[i] == GPIO_PIN_SET) n_set++;
+    }
+    for (uint8_t i = 0; i < NUM_BUTTONS; i++) {
+        GPIO_PinState rest = idle[i];                       /* hoà 2-2: dùng mức riêng của từng nút */
+        if (n_set >= 3)                    rest = GPIO_PIN_SET;
+        else if (n_set <= NUM_BUTTONS - 3) rest = GPIO_PIN_RESET;
+        active_level[i] = (rest == GPIO_PIN_SET) ? GPIO_PIN_RESET : GPIO_PIN_SET;
+    }
 #else
     for (uint8_t i = 0; i < NUM_BUTTONS; i++) active_level[i] = BTN_PRESSED_LEVEL;
 #endif
